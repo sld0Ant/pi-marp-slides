@@ -1,0 +1,5 @@
+# Installed by scripts/install.sh — not committed
+.toolchain/
+**/node_modules/
+*.log
+.DS_Store
