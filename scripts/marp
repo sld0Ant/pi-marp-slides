@@ -1,20 +1,14 @@
 #!/usr/bin/env bash
-# marp — wrapper that runs the bundled marp-cli with the bundled Chromium.
+# marp — wrapper that runs marp-cli via bunx/npx, pointed at the bundled Chromium.
 # Run scripts/install.sh once first. Usage:
 #   ./scripts/marp slides.md --html --allow-local-files -o slides.html
 set -euo pipefail
 
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TOOLCHAIN="$SKILL_DIR/.toolchain"
-MARP_BIN="$TOOLCHAIN/node_modules/.bin/marp"
 
-if [[ ! -x "$MARP_BIN" ]]; then
-  echo "error: marp-cli not found at $MARP_BIN" >&2
-  echo "       run the skill's installer first:  ./scripts/install.sh" >&2
-  exit 1
-fi
-
-# Point puppeteer-core at the bundled Chromium so PDF/PPTX export works offline.
+# Point Puppeteer at the bundled Chromium (installed by scripts/install.sh) so
+# PDF/PPTX export works offline, with no first-run download.
 if [[ -d "$TOOLCHAIN/chrome" ]]; then
   CHROME_BIN="$(find "$TOOLCHAIN/chrome" -type f -name chrome -path '*/chrome-linux*/*' 2>/dev/null | head -1 || true)"
   if [[ -n "${CHROME_BIN:-}" ]]; then
@@ -23,4 +17,9 @@ if [[ -d "$TOOLCHAIN/chrome" ]]; then
   fi
 fi
 
-exec "$MARP_BIN" "$@"
+# Invoke marp-cli from cache (bunx preferred, npx fallback). No heavy global install.
+if command -v bun >/dev/null 2>&1; then
+  exec bunx --bun @marp-team/marp-cli "$@"
+else
+  exec npx --yes @marp-team/marp-cli "$@"
+fi
